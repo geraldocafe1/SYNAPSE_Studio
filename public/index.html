@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNAPSE — Canvas Espacial Reativo & Laboratório Vivo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Aurora Backdrop -->
+  <div class="aurora-bg" aria-hidden="true"></div>
+
+  <!-- Top Glass HUD Bar -->
+  <header class="top-hud">
+    <div class="hud-left">
+      <div class="brand">
+        <span class="brand-orb">✦</span>
+        <span class="brand-name">SYNAPSE</span>
+      </div>
+      <div class="hud-divider"></div>
+      <input id="workspace-title" class="ws-title-input" value="Universo SYNAPSE" aria-label="Nome do workspace" />
+      <span id="save-indicator" class="save-badge">Salvo</span>
+    </div>
+
+    <div class="hud-center">
+      <button id="btn-palette" class="hud-btn cmd-trigger" title="Paleta de Comandos (Ctrl+K)">
+        <span>⌘ Comandos & Busca</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="btn-synapses" class="hud-btn glow-gold" title="Descobrir conexões semânticas ocultas (TF-IDF)">
+        <span>✦ Sinapses IA</span>
+      </button>
+      <button id="btn-layout" class="hud-btn" title="Auto-organizar nós em fluxo limpo">
+        <span>⇶ Organizar</span>
+      </button>
+      <button id="btn-present" class="hud-btn primary" title="Iniciar Apresentação Cinematográfica (F5)">
+        <span>▶ Apresentar</span>
+      </button>
+    </div>
+
+    <div class="hud-right">
+      <button id="btn-workspaces" class="hud-btn" title="Workspaces & Templates">
+        <span>◈ Universos</span>
+      </button>
+      <button id="btn-sfx" class="hud-btn icon-only active" title="Alternar micro-sons táteis">🔊</button>
+      <button id="btn-theme" class="hud-btn icon-only" title="Alternar tema escuro / claro">◐</button>
+    </div>
+  </header>
+
+  <!-- Left Floating Node Dock -->
+  <aside class="node-dock" aria-label="Criar blocos vivos">
+    <div class="dock-label">BLOCOS</div>
+    <div id="dock-buttons" class="dock-buttons"></div>
+  </aside>
+
+  <!-- Main Infinite Spatial Viewport -->
+  <main id="viewport" class="viewport">
+    <canvas id="bg-canvas" class="bg-canvas"></canvas>
+    <div id="world" class="world"></div>
+  </main>
+
+  <!-- Bottom Cinematic Director Strip -->
+  <footer id="director-strip" class="director-strip">
+    <button id="btn-capture-scene" class="mini-btn accent" title="Salvar posição atual da câmera como cena">
+      + Capturar Cena
+    </button>
+    <div class="scenes-list"></div>
+    <div class="zoom-cluster">
+      <button id="btn-zoom-out" class="icon-btn" title="Diminuir zoom">−</button>
+      <button id="btn-zoom-fit" class="zoom-readout" title="Enquadrar tudo">88%</button>
+      <button id="btn-zoom-in" class="icon-btn" title="Aumentar zoom">+</button>
+    </div>
+  </footer>
+
+  <!-- Interactive Constellation Minimap -->
+  <div class="minimap-wrap" title="Clique no minimapa para teletransportar a câmera">
+    <canvas id="minimap" width="184" height="114"></canvas>
+  </div>
+
+  <!-- Live Presentation Mode Floating HUD -->
+  <div id="presentation-hud" class="presentation-hud">
+    <div class="pres-progress-track"><div class="pres-progress-fill" data-pres-progress></div></div>
+    <div class="pres-inner">
+      <button class="hud-btn" data-pres="prev">← Anterior</button>
+      <div class="pres-meta">
+        <strong data-pres-title>Cena 1</strong>
+        <span data-pres-counter>1 / 4</span>
+      </div>
+      <button class="hud-btn primary" data-pres="next">Próxima →</button>
+      <button class="hud-btn" data-pres="exit">✕ Sair (Esc)</button>
+    </div>
+  </div>
+
+  <!-- Command Palette Modal (Ctrl+K) -->
+  <div id="palette-overlay" class="modal-overlay">
+    <div class="palette-box">
+      <div class="palette-input-wrap">
+        <span class="palette-search-icon">⌘</span>
+        <input id="palette-input" type="text" placeholder="Criar bloco, buscar ideias semanticamente ou executar ação..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div id="palette-list" class="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Workspaces & Templates Drawer Modal -->
+  <div id="ws-modal" class="modal-overlay">
+    <div class="ws-modal-box">
+      <div class="ws-modal-header">
+        <div>
+          <h2>◈ Universos & Templates</h2>
+          <p>Workspaces salvos localmente em disco + universos interativos prontos</p>
+        </div>
+        <button id="ws-modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <div class="ws-section">
+        <div class="ws-section-head">
+          <h3>Templates Interativos (1 Clique)</h3>
+        </div>
+        <div id="templates-grid" class="templates-grid"></div>
+      </div>
+
+      <div class="ws-section">
+        <div class="ws-section-head">
+          <h3>Salvos em Disco (workspaces/)</h3>
+          <div class="ws-io-actions">
+            <button id="btn-export-json" class="mini-btn">↓ Exportar JSON</button>
+            <label class="mini-btn" style="cursor:pointer;">
+              ↑ Importar JSON
+              <input id="input-import-json" type="file" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="saved-ws-list" class="saved-ws-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

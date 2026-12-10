@@ -1,0 +1,254 @@
+{
+  "id": "showcase",
+  "name": "Universo SYNAPSE",
+  "nodes": [
+    {
+      "id": "n_welcome",
+      "type": "note",
+      "title": "✦ Bem-vindo ao SYNAPSE",
+      "x": 60,
+      "y": 60,
+      "width": 360,
+      "config": {
+        "editing": false,
+        "markdown": "## Canvas Espacial Reativo\nTudo aqui está **vivo e conectado**. Arraste cabos entre portas ou interaja com qualquer bloco agora mesmo:\n\n- [ ] Clique em **▶ Treinar** no **Cérebro Neural** e veja a curva de Loss se desenhar ao vivo\n- [ ] Arraste os **Controles Vivos** para transformar o gráfico e o áudio em tempo real\n- [ ] Clique em **✦ Sinapses IA** na barra superior para descobrir conexões ocultas\n- [ ] Aperte **F5** (ou **▶ Apresentar**) para voar pelas 4 cenas cinematográficas\n\n> Atalhos: `Ctrl+K` Paleta de Comandos • `Scroll` Zoom • `Espaço + Arrastar` Mover"
+      }
+    },
+    {
+      "id": "n_neural",
+      "type": "neural",
+      "title": "◎ Cérebro Neural — Espiral ao Vivo",
+      "x": 490,
+      "y": 40,
+      "width": 400,
+      "config": {
+        "dataset": "spiral",
+        "activation": "tanh",
+        "learningRate": 0.045,
+        "neurons": 8,
+        "running": true
+      }
+    },
+    {
+      "id": "n_loss_chart",
+      "type": "chart",
+      "title": "◩ Curva de Convergência (Loss)",
+      "x": 960,
+      "y": 55,
+      "width": 390,
+      "config": {
+        "chartType": "scatter"
+      }
+    },
+    {
+      "id": "n_sliders",
+      "type": "data",
+      "title": "◈ Controles de Simulação",
+      "x": 60,
+      "y": 480,
+      "width": 350,
+      "config": {
+        "mode": "sliders",
+        "rawData": "",
+        "sliders": [
+          {
+            "key": "inovacao",
+            "label": "Inovação",
+            "value": 88,
+            "min": 10,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "key": "velocidade",
+            "label": "Velocidade",
+            "value": 76,
+            "min": 10,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "key": "automacao",
+            "label": "Automação IA",
+            "value": 92,
+            "min": 10,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "key": "escala",
+            "label": "Escala Cloud",
+            "value": 70,
+            "min": 10,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "key": "impacto",
+            "label": "Impacto",
+            "value": 84,
+            "min": 10,
+            "max": 100,
+            "step": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "n_code",
+      "type": "code",
+      "title": "⌘ Motor de Projeção JS",
+      "x": 490,
+      "y": 485,
+      "width": 390,
+      "config": {
+        "code": "// Transforma os parâmetros ao vivo em índice composto\nconst base = rows.length ? rows : [];\nreturn base.map(r => ({\n  pilar: r.parametro,\n  atual: r.valor,\n  potencial: h.round(Math.min(100, r.valor * 1.18 + 4), 1)\n}));"
+      }
+    },
+    {
+      "id": "n_radar",
+      "type": "chart",
+      "title": "◩ Matriz de Impacto ao Vivo",
+      "x": 960,
+      "y": 440,
+      "width": 390,
+      "config": {
+        "chartType": "bar"
+      }
+    },
+    {
+      "id": "n_sonic",
+      "type": "sonic",
+      "title": "♫ Sonificação de Dados",
+      "x": 960,
+      "y": 770,
+      "width": 390,
+      "config": {
+        "mode": "synth",
+        "tempo": 175,
+        "wave": "triangle",
+        "rate": 1.05
+      }
+    },
+    {
+      "id": "n_nlp",
+      "type": "nlp",
+      "title": "❖ Analisador Semântico & Tokens",
+      "x": 60,
+      "y": 860,
+      "width": 380,
+      "config": {
+        "tab": "overview",
+        "sampleText": ""
+      }
+    },
+    {
+      "id": "n_ai",
+      "type": "ai",
+      "title": "✧ Agente Sintetizador IA",
+      "x": 490,
+      "y": 860,
+      "width": 390,
+      "config": {
+        "provider": "local",
+        "localMode": "action-plan",
+        "endpoint": "http://localhost:11434/api/generate",
+        "model": "llama3.2",
+        "apiKey": "",
+        "prompt": "Crie um plano prático para demonstrar este canvas reativo com impacto máximo.",
+        "lastOutput": "### Plano de Ação Sugerido\n**Foco detectado:** `canvas` · `neural` · `dados` · `sinapses`\n\n1. **Demonstrar vida real**: inicie o treino da Rede Neural e adicione pontos com cliques.\n2. **Provar reatividade**: mova os sliders e mostre código, gráfico e som reagindo juntos.\n3. **Conectar IA local ou Ollama**: clique em **✦ Gerar** para sintetizar ou gerar flashcards.",
+        "showSettings": false
+      }
+    },
+    {
+      "id": "n_mxi7rgtb_gk8",
+      "type": "neural",
+      "title": "◎ Cérebro Neural",
+      "x": 667,
+      "y": 522,
+      "width": 390,
+      "config": {
+        "dataset": "spiral",
+        "activation": "tanh",
+        "learningRate": 0.045,
+        "neurons": 8,
+        "running": false
+      }
+    },
+    {
+      "id": "n_mxi7wjqf_o7e",
+      "type": "nlp",
+      "title": "❖ Analisador NLP",
+      "x": 592,
+      "y": 257,
+      "width": 380,
+      "config": {
+        "sampleText": "A inteligência artificial espacial transforma como pensamos, conectamos ideias complexas e construímos conhecimento vivo de forma rápida e criativa.",
+        "tab": "overview"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "n_neural",
+      "to": "n_loss_chart"
+    },
+    {
+      "id": "e2",
+      "from": "n_sliders",
+      "to": "n_code"
+    },
+    {
+      "id": "e3",
+      "from": "n_code",
+      "to": "n_radar"
+    },
+    {
+      "id": "e4",
+      "from": "n_code",
+      "to": "n_sonic"
+    },
+    {
+      "id": "e5",
+      "from": "n_welcome",
+      "to": "n_nlp"
+    },
+    {
+      "id": "e6",
+      "from": "n_nlp",
+      "to": "n_ai"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "name": "1. Visão Geral",
+      "x": 80,
+      "y": 40,
+      "zoom": 0.62
+    },
+    {
+      "id": "s2",
+      "name": "2. Laboratório Neural",
+      "x": -340,
+      "y": 40,
+      "zoom": 0.96
+    },
+    {
+      "id": "s3",
+      "name": "3. Fluxo Reativo & Áudio",
+      "x": -120,
+      "y": -330,
+      "zoom": 0.86
+    },
+    {
+      "id": "s4",
+      "name": "4. NLP & Agente IA",
+      "x": 40,
+      "y": -620,
+      "zoom": 0.95
+    }
+  ],
+  "updatedAt": "2026-12-10T23:58:14.800Z"
+}

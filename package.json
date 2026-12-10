@@ -1,0 +1,22 @@
+{
+  "name": "synapse-studio",
+  "version": "1.0.0",
+  "description": "SYNAPSE — Canvas Espacial Reativo, Motor de Fluxo de Dados, Laboratório Neural ao Vivo e Apresentador Cinematográfico (100% Local-First)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "spatial-canvas",
+    "dataflow",
+    "neural-network",
+    "knowledge-graph",
+    "presentation",
+    "local-first",
+    "ai-lab"
+  ]
+}

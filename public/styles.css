@@ -1096,9 +1096,9 @@ body.is-presenting .minimap-wrap { transform: translateY(150px); opacity: 0; poi
 /* Toast */
 .toast {
   position: fixed;
-  top: 76px;
+  bottom: 74px;
   left: 50%;
-  transform: translate(-50%, -14px);
+  transform: translate(-50%, 14px);
   padding: 9px 16px;
   border-radius: 999px;
   background: var(--bg-card);

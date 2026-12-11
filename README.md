@@ -35,7 +35,13 @@ Clique em **✦ Sinapses IA** na barra superior para executar o motor **TF-IDF +
 ### 3. ▶ Diretor de Câmera Cinematográfico (`F5`)
 Capture posições da câmera como **Cenas** na barra inferior e pressione **`F5`** para apresentar voando suavemente entre os blocos — **mantendo todos os gráficos, sliders e redes neurais 100% vivos e interativos durante a apresentação**.
 
-### 4. 4 Universos Prontos + Persistência em Disco
+### 4. Experiência Intuitiva sem Curva de Aprendizado
+- **Botão `+` de Conexão Inteligente (estilo n8n)**: clique no `+` na borda direita de qualquer bloco para ver os próximos blocos compatíveis e criar já conectado em 1 clique.
+- **Corte Fácil de Cabos (`✕`) & Portas Magnéticas**: passe o mouse sobre qualquer cabo para cortá-lo no botão `✕`; ao arrastar um fio, todas as portas válidas brilham e pulsam.
+- **Duplo Clique & ⚡ Receitas Prontas**: dê duplo clique (ou clique direito) no fundo para inserir blocos ali mesmo ou dropar mini-fluxos prontos (*CSV → Gráfico*, *Texto → NLP + Flashcards*, *Rede Neural → Loss*, *Pomodoro + Nota*).
+- **Barra "Comece em 3 Cliques" + ⚡ Demo ao Vivo**: guia interativo com missões clicáveis e piloto automático que demonstra o sistema ao vivo em 10 segundos.
+
+### 5. 4 Universos Prontos + Persistência em Disco
 Alterne com 1 clique entre **Universo SYNAPSE (Showcase)**, **Laboratório de IA & NLP**, **Estúdio de Dados Reativo** e **Tela em Branco**, com salvamento automático em `workspaces/*.json` e importação/exportação portátil em JSON.
 
 ---

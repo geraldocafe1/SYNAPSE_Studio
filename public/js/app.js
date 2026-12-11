@@ -8,7 +8,7 @@ import { NODE_TYPES, NODE_COLORS } from './nodes/registry.js';
 import { renderNodeContent, refreshDownstreamView } from './nodes/renderers.js';
 import { CommandPalette } from './ui/palette.js';
 import { CinematicPresenter } from './ui/presenter.js';
-import { TEMPLATES } from './ui/templates.js';
+import { TEMPLATES, RECIPES } from './ui/templates.js';
 
 // ================= STATE =================
 let workspace = TEMPLATES.showcase.data();
@@ -36,6 +36,32 @@ const wsTitleInput = document.getElementById('workspace-title');
 const saveBadge = document.getElementById('save-indicator');
 const zoomReadout = document.getElementById('btn-zoom-fit');
 const toastEl = document.getElementById('toast');
+const btnUndo = document.getElementById('btn-undo');
+const btnRedo = document.getElementById('btn-redo');
+const quickPopoverEl = document.getElementById('quick-popover');
+const quickstartBarEl = document.getElementById('quickstart-bar');
+const helpModalEl = document.getElementById('help-modal');
+
+const completedMissions = new Set();
+function completeMission(key) {
+  if (completedMissions.has(key)) return;
+  completedMissions.add(key);
+  const el = quickstartBarEl?.querySelector(`[data-qs="${key}"]`);
+  if (el) {
+    el.classList.add('done');
+    const badge = el.querySelector('.qs-check');
+    if (badge) badge.textContent = '✓';
+  }
+  if (completedMissions.size === 3) {
+    sfx.playChime();
+    showToast('🎉 Parabéns! Você dominou o SYNAPSE!');
+  }
+}
+
+function syncHistoryButtons() {
+  if (btnUndo) btnUndo.disabled = undoStack.length === 0;
+  if (btnRedo) btnRedo.disabled = redoStack.length === 0;
+}
 
 let toastTimeout = null;
 function showToast(msg) {
@@ -77,6 +103,7 @@ function snapshot() {
   undoStack.push(JSON.stringify({ nodes: workspace.nodes, edges: workspace.edges, scenes: workspace.scenes }));
   if (undoStack.length > 40) undoStack.shift();
   redoStack = [];
+  syncHistoryButtons();
 }
 
 function undo() {
@@ -87,6 +114,7 @@ function undo() {
   workspace.edges = prev.edges;
   workspace.scenes = prev.scenes || [];
   renderAll();
+  syncHistoryButtons();
   scheduleSave();
   showToast('↺ Ação desfeita');
 }
@@ -99,6 +127,7 @@ function redo() {
   workspace.edges = next.edges;
   workspace.scenes = next.scenes || [];
   renderAll();
+  syncHistoryButtons();
   scheduleSave();
   showToast('↻ Ação refeita');
 }
@@ -161,6 +190,9 @@ const nodeCtx = {
     renderNodeContent(node, body, nodeCtx);
   },
   onNodeDataChange: (nodeId, rerenderSelf = false, silent = false) => {
+    const changed = workspace.nodes.find((n) => n.id === nodeId);
+    if (changed?.type === 'neural') completeMission('neural');
+    if (changed?.type === 'data' && changed.config?.mode === 'sliders') completeMission('slider');
     evaluateGraph(nodeId, silent);
     if (rerenderSelf) {
       nodeCtx.rerenderNode(nodeId);
@@ -184,6 +216,7 @@ function createNodeElement(node) {
   card.innerHTML = `
     ${def.hasInput ? '<div class="port port-in" title="Porta de Entrada — solte um cabo aqui"></div>' : ''}
     ${def.hasOutput ? '<div class="port port-out" title="Porta de Saída — arraste para conectar a outro bloco"></div>' : ''}
+    ${def.hasOutput ? '<button class="port-quick-add" title="Conectar próximo bloco em 1 clique">+</button>' : ''}
     <div class="node-header">
       <div class="node-title-wrap">
         <span class="node-badge-icon">${def.icon}</span>
@@ -196,6 +229,10 @@ function createNodeElement(node) {
       </div>
     </div>
     <div class="node-body"></div>
+    <div class="node-flow-bar">
+      <span class="flow-pill" data-flow-in></span>
+      <span class="flow-pill" data-flow-out></span>
+    </div>
   `;
 
   // Bring to front on pointerdown
@@ -292,13 +329,26 @@ function createNodeElement(node) {
     window.addEventListener('pointerup', onUp);
   });
 
+  // Smart "+" Quick-Connect button on right edge
+  const quickAddBtn = card.querySelector('.port-quick-add');
+  if (quickAddBtn) {
+    quickAddBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    quickAddBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const r = quickAddBtn.getBoundingClientRect();
+      openSmartConnectPopover(node, r.right + 10, r.top - 10);
+    });
+  }
+
   // Wire dragging from output port
   const portOut = card.querySelector('.port-out');
   if (portOut) {
     portOut.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       e.preventDefault();
+      closeQuickPopover();
       portOut.classList.add('port-active');
+      worldEl.classList.add('is-connecting');
       const vr = viewportEl.getBoundingClientRect();
       const startPos = canvas.getPortScreenPos(node.id, 'out');
       canvas.draftWire = {
@@ -319,6 +369,7 @@ function createNodeElement(node) {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         portOut.classList.remove('port-active');
+        worldEl.classList.remove('is-connecting');
         const target = document.elementFromPoint(ev.clientX, ev.clientY);
         const targetCard = target?.closest('.node-card');
         if (targetCard && targetCard.dataset.id !== node.id) {
@@ -326,6 +377,8 @@ function createNodeElement(node) {
           const toNode = workspace.nodes.find((n) => n.id === toId);
           if (toNode && NODE_TYPES[toNode.type]?.hasInput) {
             connectNodes(node.id, toId);
+          } else {
+            showToast('Este bloco não aceita entrada — conecte a um bloco com porta à esquerda');
           }
         }
         canvas.draftWire = null;
@@ -338,7 +391,54 @@ function createNodeElement(node) {
 
   // Render internal interactive body
   renderNodeContent(node, card.querySelector('.node-body'), nodeCtx);
+  updateNodeFlowBar(card, node);
   return card;
+}
+
+function updateNodeFlowBar(card, node) {
+  const def = NODE_TYPES[node.type];
+  const inCount = workspace.edges.filter((e) => e.to === node.id).length;
+  const outCount = workspace.edges.filter((e) => e.from === node.id).length;
+  const inEl = card.querySelector('[data-flow-in]');
+  const outEl = card.querySelector('[data-flow-out]');
+
+  if (inEl) {
+    if (!def?.hasInput) {
+      inEl.textContent = '◈ Origem de fluxo';
+      inEl.className = 'flow-pill';
+    } else if (inCount > 0) {
+      inEl.textContent = `← Recebendo (${inCount})`;
+      inEl.className = 'flow-pill connected';
+    } else {
+      inEl.textContent = '○ Sem entrada';
+      inEl.className = 'flow-pill';
+    }
+  }
+
+  if (outEl) {
+    if (!def?.hasOutput) {
+      outEl.textContent = '◉ Destino final';
+      outEl.className = 'flow-pill';
+    } else if (outCount > 0) {
+      outEl.textContent = `→ Enviando (${outCount})`;
+      outEl.className = 'flow-pill connected';
+    } else {
+      outEl.innerHTML = `<button class="flow-add-link" data-flow-add>+ Conectar</button>`;
+      outEl.className = 'flow-pill';
+      outEl.querySelector('[data-flow-add]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        openSmartConnectPopover(node, r.right + 10, r.top - 120);
+      });
+    }
+  }
+}
+
+function refreshAllFlowBars() {
+  for (const n of workspace.nodes) {
+    const card = worldEl.querySelector(`.node-card[data-id="${n.id}"]`);
+    if (card) updateNodeFlowBar(card, n);
+  }
 }
 
 function syncSelectionClasses() {
@@ -400,8 +500,62 @@ function connectNodes(fromId, toId) {
   workspace.edges.push(edge);
   sfx.playConnect();
   evaluateGraph(fromId);
+  refreshAllFlowBars();
+  completeMission('connect');
   scheduleSave();
   showToast('⚡ Fluxo conectado ao vivo!');
+}
+
+function disconnectEdge(edgeId) {
+  snapshot();
+  workspace.edges = workspace.edges.filter((ed) => ed.id !== edgeId);
+  if (canvas.selectedEdgeId === edgeId) canvas.selectedEdgeId = null;
+  if (canvas.hoveredEdgeId === edgeId) canvas.hoveredEdgeId = null;
+  sfx.playClick();
+  evaluateGraph();
+  refreshAllFlowBars();
+  scheduleSave();
+  showToast('✂ Cabo desconectado');
+}
+
+function createConnectedNode(sourceNode, targetType) {
+  const def = NODE_TYPES[targetType];
+  if (!def) return;
+  // Place cleanly to the right of sourceNode, offsetting Y if siblings exist
+  const existingOut = workspace.edges.filter((e) => e.from === sourceNode.id).length;
+  const nx = Math.round(sourceNode.x + (sourceNode.width || 350) + 95);
+  const ny = Math.round(sourceNode.y + existingOut * 280);
+  const newNode = createNode(targetType, nx + def.defaultWidth / 2, ny + 120);
+  if (newNode) {
+    newNode.x = nx;
+    newNode.y = ny;
+    const card = worldEl.querySelector(`.node-card[data-id="${newNode.id}"]`);
+    if (card) {
+      card.style.left = `${nx}px`;
+      card.style.top = `${ny}px`;
+    }
+    connectNodes(sourceNode.id, newNode.id);
+    canvas.focusNode(newNode, Math.min(1, Math.max(0.82, canvas.zoom)), 520);
+  }
+}
+
+function insertRecipeAt(recipe, worldX, worldY) {
+  snapshot();
+  const uid = Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 4);
+  const built = recipe.build(Math.round(worldX - 240), Math.round(worldY - 120), uid);
+  for (const n of built.nodes) workspace.nodes.push(n);
+  for (const e of built.edges) workspace.edges.push(e);
+  selectedNodeIds = new Set(built.nodes.map((n) => n.id));
+  evaluateGraph();
+  for (const n of built.nodes) {
+    worldEl.appendChild(createNodeElement(n));
+  }
+  syncSelectionClasses();
+  refreshAllFlowBars();
+  sfx.playChime();
+  canvas.fitBounds(built.nodes, 140, 560);
+  scheduleSave();
+  showToast(`⚡ Receita "${recipe.name}" inserida!`);
 }
 
 function duplicateNodes(ids) {
@@ -601,6 +755,13 @@ viewportEl.addEventListener('pointerdown', (e) => {
   const sx = e.clientX - rect.left;
   const sy = e.clientY - rect.top;
 
+  // Check click on floating ✕ disconnect button on hovered/selected wire
+  const delEdgeId = canvas.hitTestEdgeDelete(sx, sy);
+  if (delEdgeId) {
+    disconnectEdge(delEdgeId);
+    return;
+  }
+
   // Check click on Semantic Synapse badge to convert into real edge!
   const hitSyn = canvas.hitTestSynapse(sx, sy);
   if (hitSyn) {
@@ -614,9 +775,11 @@ viewportEl.addEventListener('pointerdown', (e) => {
     canvas.selectedEdgeId = hitEdge;
     selectedNodeIds.clear();
     syncSelectionClasses();
-    showToast('Cabo selecionado — pressione Delete para desconectar');
+    showToast('Clique no ✕ do cabo ou aperte Delete para desconectar');
     return;
   }
+
+  closeQuickPopover();
 
   canvas.selectedEdgeId = null;
 
@@ -671,10 +834,162 @@ viewportEl.addEventListener('pointerdown', (e) => {
 viewportEl.addEventListener('pointermove', (e) => {
   if (e.target.closest('.node-card')) {
     canvas.hoveredEdgeId = null;
+    viewportEl.style.cursor = '';
     return;
   }
   const rect = viewportEl.getBoundingClientRect();
-  canvas.hoveredEdgeId = canvas.hitTestEdge(e.clientX - rect.left, e.clientY - rect.top);
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const overDel = canvas.hitTestEdgeDelete(sx, sy);
+  if (overDel) {
+    viewportEl.style.cursor = 'pointer';
+    return;
+  }
+  const overEdge = canvas.hitTestEdge(sx, sy);
+  canvas.hoveredEdgeId = overEdge;
+  viewportEl.style.cursor = overEdge || canvas.hitTestSynapse(sx, sy) ? 'pointer' : '';
+});
+
+// Double-click or right-click on empty canvas to create block / recipe right under cursor
+viewportEl.addEventListener('dblclick', (e) => {
+  if (e.target.closest('.node-card')) return;
+  const rect = viewportEl.getBoundingClientRect();
+  const worldPt = canvas.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  openCanvasQuickAddPopover(e.clientX, e.clientY, worldPt.x, worldPt.y, 'blocks');
+});
+
+viewportEl.addEventListener('contextmenu', (e) => {
+  if (e.target.closest('.node-card')) return;
+  e.preventDefault();
+  const rect = viewportEl.getBoundingClientRect();
+  const worldPt = canvas.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  openCanvasQuickAddPopover(e.clientX, e.clientY, worldPt.x, worldPt.y, 'blocks');
+});
+
+// ================= FLOATING QUICK POPOVER (SMART CONNECT, CANVAS MENU, RECIPES) =================
+function positionPopover(screenX, screenY) {
+  const pw = 285;
+  const ph = 390;
+  const left = Math.max(12, Math.min(window.innerWidth - pw - 12, screenX));
+  const top = Math.max(72, Math.min(window.innerHeight - ph - 12, screenY));
+  quickPopoverEl.style.left = `${left}px`;
+  quickPopoverEl.style.top = `${top}px`;
+  quickPopoverEl.classList.add('open');
+  quickPopoverEl.setAttribute('aria-hidden', 'false');
+}
+
+function closeQuickPopover() {
+  quickPopoverEl.classList.remove('open');
+  quickPopoverEl.setAttribute('aria-hidden', 'true');
+}
+
+function openSmartConnectPopover(sourceNode, screenX, screenY) {
+  const srcDef = NODE_TYPES[sourceNode.type];
+  const recommended = (srcDef?.suggestedNext || [])
+    .map((t) => NODE_TYPES[t])
+    .filter((d) => d && d.hasInput);
+  const others = Object.values(NODE_TYPES).filter(
+    (d) => d.hasInput && !recommended.some((r) => r.type === d.type)
+  );
+
+  const renderItem = (d) => `
+    <button class="qp-item" data-qtype="${d.type}">
+      <span class="qp-icon" style="color:${d.color}">${d.icon}</span>
+      <span class="qp-info">
+        <strong>${d.label}</strong>
+        <small>${d.description}</small>
+      </span>
+    </button>`;
+
+  quickPopoverEl.innerHTML = `
+    <div class="qp-header">
+      <strong>＋ Conectar saída com...</strong>
+      <button class="qs-close" data-qp-close>✕</button>
+    </div>
+    ${recommended.length ? `<div class="qp-section">Recomendados</div>${recommended.map(renderItem).join('')}` : ''}
+    ${others.length ? `<div class="qp-section">Outros blocos compatíveis</div>${others.map(renderItem).join('')}` : ''}
+  `;
+
+  positionPopover(screenX, screenY);
+  quickPopoverEl.querySelector('[data-qp-close]')?.addEventListener('click', closeQuickPopover);
+  quickPopoverEl.querySelectorAll('[data-qtype]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetType = btn.dataset.qtype;
+      closeQuickPopover();
+      createConnectedNode(sourceNode, targetType);
+    });
+  });
+}
+
+function openCanvasQuickAddPopover(screenX, screenY, worldX, worldY, initialTab = 'blocks') {
+  const renderTab = (tab) => {
+    const bodyHtml =
+      tab === 'recipes'
+        ? `<div class="qp-section">Mini-fluxos prontos em 1 clique</div>
+           ${RECIPES.map(
+             (r) => `
+             <button class="qp-item" data-qrecipe="${r.id}">
+               <span class="qp-icon" style="color:${r.color}">${r.icon}</span>
+               <span class="qp-info">
+                 <strong>${r.name}</strong>
+                 <small>${r.description}</small>
+               </span>
+             </button>`
+           ).join('')}`
+        : `<div class="qp-section">Criar bloco neste ponto</div>
+           ${Object.values(NODE_TYPES)
+             .map(
+               (d) => `
+             <button class="qp-item" data-qcreate="${d.type}">
+               <span class="qp-icon" style="color:${d.color}">${d.icon}</span>
+               <span class="qp-info">
+                 <strong>${d.label}</strong>
+                 <small>${d.description}</small>
+               </span>
+             </button>`
+             )
+             .join('')}`;
+
+    quickPopoverEl.innerHTML = `
+      <div class="qp-header">
+        <div class="qp-tabs">
+          <button class="mini-btn ${tab === 'blocks' ? 'active' : ''}" data-qptab="blocks">Blocos</button>
+          <button class="mini-btn ${tab === 'recipes' ? 'active' : ''}" data-qptab="recipes">⚡ Receitas</button>
+        </div>
+        <button class="qs-close" data-qp-close>✕</button>
+      </div>
+      ${bodyHtml}
+    `;
+
+    quickPopoverEl.querySelector('[data-qp-close]')?.addEventListener('click', closeQuickPopover);
+    quickPopoverEl.querySelectorAll('[data-qptab]').forEach((b) => {
+      b.addEventListener('click', () => renderTab(b.dataset.qptab));
+    });
+    quickPopoverEl.querySelectorAll('[data-qcreate]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const type = b.dataset.qcreate;
+        closeQuickPopover();
+        createNode(type, worldX, worldY);
+        showToast(`${NODE_TYPES[type].icon} ${NODE_TYPES[type].label} criado`);
+      });
+    });
+    quickPopoverEl.querySelectorAll('[data-qrecipe]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const rec = RECIPES.find((r) => r.id === b.dataset.qrecipe);
+        closeQuickPopover();
+        if (rec) insertRecipeAt(rec, worldX, worldY);
+      });
+    });
+  };
+
+  renderTab(initialTab);
+  positionPopover(screenX, screenY);
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (quickPopoverEl.classList.contains('open') && !e.target.closest('#quick-popover') && !e.target.closest('.port-quick-add') && !e.target.closest('#btn-recipes')) {
+    closeQuickPopover();
+  }
 });
 
 // Minimap click navigation
@@ -719,6 +1034,162 @@ btnSynapses.addEventListener('click', toggleSynapses);
 
 document.getElementById('btn-layout').addEventListener('click', () => autoLayout('dag'));
 document.getElementById('btn-present').addEventListener('click', () => presenter.start());
+btnUndo?.addEventListener('click', undo);
+btnRedo?.addEventListener('click', redo);
+
+document.getElementById('btn-recipes')?.addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const center = canvas.screenToWorld(canvas.width / 2, canvas.height / 2);
+  openCanvasQuickAddPopover(r.right + 12, r.top, center.x, center.y, 'recipes');
+});
+
+// ================= HELP MODAL & QUICKSTART MISSIONS + LIVE DEMO =================
+function openHelpModal() {
+  helpModalEl?.classList.add('open');
+}
+function closeHelpModal() {
+  helpModalEl?.classList.remove('open');
+}
+document.getElementById('btn-help')?.addEventListener('click', openHelpModal);
+document.getElementById('help-modal-close')?.addEventListener('click', closeHelpModal);
+helpModalEl?.addEventListener('click', (e) => {
+  if (e.target === helpModalEl) closeHelpModal();
+});
+document.getElementById('btn-help-reopen-qs')?.addEventListener('click', () => {
+  closeHelpModal();
+  quickstartBarEl?.classList.remove('hidden');
+});
+document.getElementById('btn-help-demo')?.addEventListener('click', () => {
+  closeHelpModal();
+  runLiveDemo();
+});
+
+document.getElementById('btn-qs-close')?.addEventListener('click', () => {
+  quickstartBarEl?.classList.add('hidden');
+});
+
+function spotlightElement(el) {
+  if (!el) return;
+  el.classList.remove('pulse-spotlight');
+  void el.offsetWidth;
+  el.classList.add('pulse-spotlight');
+}
+
+quickstartBarEl?.querySelectorAll('[data-qs]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.qs;
+    if (key === 'neural') {
+      const nn = workspace.nodes.find((n) => n.type === 'neural') || createNodeAtCenter('neural');
+      canvas.focusNode(nn, 1.0, 560);
+      setTimeout(() => {
+        const playBtn = worldEl.querySelector(`.node-card[data-id="${nn.id}"] [data-action="toggle"]`);
+        spotlightElement(playBtn);
+      }, 420);
+      showToast('◎ Clique em "▶ Treinar" na Rede Neural!');
+    } else if (key === 'slider') {
+      const sl = workspace.nodes.find((n) => n.type === 'data' && n.config?.mode === 'sliders')
+        || workspace.nodes.find((n) => n.type === 'data')
+        || createNodeAtCenter('data');
+      canvas.focusNode(sl, 0.94, 560);
+      setTimeout(() => {
+        const range = worldEl.querySelector(`.node-card[data-id="${sl.id}"] .live-range`);
+        spotlightElement(range);
+      }, 420);
+      showToast('◈ Arraste qualquer slider e veja o gráfico mudar ao vivo!');
+    } else if (key === 'connect') {
+      const target = workspace.nodes.find((n) => NODE_TYPES[n.type]?.hasOutput);
+      if (target) {
+        canvas.focusNode(target, 0.96, 540);
+        setTimeout(() => {
+          const addBtn = worldEl.querySelector(`.node-card[data-id="${target.id}"] .port-quick-add`);
+          spotlightElement(addBtn);
+          if (addBtn) {
+            const r = addBtn.getBoundingClientRect();
+            openSmartConnectPopover(target, r.right + 10, r.top - 10);
+          }
+        }, 560);
+        showToast('＋ Escolha um bloco no menu para conectar em 1 clique!');
+      }
+    }
+  });
+});
+
+let demoAbort = null;
+const btnLiveDemo = document.getElementById('btn-live-demo');
+
+async function runLiveDemo() {
+  if (demoAbort) {
+    demoAbort.cancelled = true;
+    demoAbort = null;
+    if (btnLiveDemo) {
+      btnLiveDemo.textContent = '⚡ Demo ao Vivo';
+      btnLiveDemo.classList.remove('running');
+    }
+    showToast('Demo pausada');
+    return;
+  }
+
+  const token = { cancelled: false };
+  demoAbort = token;
+  if (btnLiveDemo) {
+    btnLiveDemo.textContent = '■ Parar Demo';
+    btnLiveDemo.classList.add('running');
+  }
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+  try {
+    // 1. Focus Neural Network + Train live
+    const nn = workspace.nodes.find((n) => n.type === 'neural');
+    if (nn && !token.cancelled) {
+      showToast('⚡ Demo 1/3: Treinando Rede Neural ao vivo...');
+      canvas.flyTo(canvas.width / 2 - (nn.x + 360) * 0.88, canvas.height / 2 - (nn.y + 160) * 0.88, 0.88, 700);
+      await wait(750);
+      if (!token.cancelled && !runtime.neuralTimers.has(nn.id)) {
+        worldEl.querySelector(`.node-card[data-id="${nn.id}"] [data-action="toggle"]`)?.click();
+      }
+      await wait(2400);
+      if (runtime.neuralTimers.has(nn.id)) {
+        worldEl.querySelector(`.node-card[data-id="${nn.id}"] [data-action="toggle"]`)?.click();
+      }
+    }
+
+    // 2. Focus Sliders -> Code -> Chart and animate a slider
+    const sl = workspace.nodes.find((n) => n.type === 'data' && n.config?.mode === 'sliders');
+    if (sl && !token.cancelled) {
+      showToast('⚡ Demo 2/3: Fluxo reativo em tempo real...');
+      canvas.flyTo(canvas.width / 2 - (sl.x + 480) * 0.78, canvas.height / 2 - (sl.y + 150) * 0.78, 0.78, 700);
+      await wait(750);
+      const ranges = worldEl.querySelectorAll(`.node-card[data-id="${sl.id}"] .live-range`);
+      for (const val of [45, 96, 62, 88]) {
+        if (token.cancelled) break;
+        if (ranges[0]) {
+          ranges[0].value = String(val);
+          ranges[0].dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        await wait(360);
+      }
+    }
+
+    // 3. Reveal Semantic Synapses & Fit full universe
+    if (!token.cancelled) {
+      showToast('⚡ Demo 3/3: Revelando Sinapses Semânticas (TF-IDF)...');
+      if (!canvas.showSynapses) toggleSynapses();
+      canvas.fitBounds(workspace.nodes, 95, 850);
+      await wait(1400);
+      showToast('✦ Demo concluída! Agora clique em qualquer bloco ou "+" para criar.');
+    }
+  } finally {
+    if (demoAbort === token) {
+      demoAbort = null;
+      if (btnLiveDemo) {
+        btnLiveDemo.textContent = '⚡ Demo ao Vivo';
+        btnLiveDemo.classList.remove('running');
+      }
+    }
+  }
+}
+
+btnLiveDemo?.addEventListener('click', runLiveDemo);
 document.getElementById('btn-capture-scene').addEventListener('click', () => {
   presenter.captureCurrentView();
   showToast('🎬 Cena de câmera capturada');
@@ -917,10 +1388,19 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     palette.close();
     wsModal.classList.remove('open');
+    closeHelpModal();
+    closeQuickPopover();
+    if (demoAbort) runLiveDemo();
     return;
   }
 
   if (inField) return;
+
+  if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+    e.preventDefault();
+    openHelpModal();
+    return;
+  }
 
   if (e.code === 'Space') spacePressed = true;
 
@@ -935,12 +1415,7 @@ window.addEventListener('keydown', (e) => {
     duplicateNodes([...selectedNodeIds]);
   } else if (e.key === 'Delete' || e.key === 'Backspace') {
     if (canvas.selectedEdgeId) {
-      snapshot();
-      workspace.edges = workspace.edges.filter((ed) => ed.id !== canvas.selectedEdgeId);
-      canvas.selectedEdgeId = null;
-      evaluateGraph();
-      scheduleSave();
-      showToast('✂ Cabo desconectado');
+      disconnectEdge(canvas.selectedEdgeId);
     } else if (selectedNodeIds.size) {
       deleteNodes([...selectedNodeIds]);
     }

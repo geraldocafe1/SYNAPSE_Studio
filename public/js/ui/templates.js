@@ -1,4 +1,183 @@
-// 4 Rich One-Click Starter Universes for SYNAPSE Studio
+// 4 Rich One-Click Starter Universes + 4 Instant Pre-Wired Mini-Recipes for SYNAPSE Studio
+
+export const RECIPES = [
+  {
+    id: 'recipe_data_chart',
+    icon: '◩',
+    color: '#38bdf8',
+    name: 'Dados → Gráfico Vivo',
+    description: 'Tabela CSV editável conectada a um gráfico instantâneo',
+    build: (ox, oy, uid) => {
+      const n1 = `r_${uid}_d`;
+      const n2 = `r_${uid}_c`;
+      return {
+        nodes: [
+          {
+            id: n1,
+            type: 'data',
+            title: '◈ Tabela Editável',
+            x: ox,
+            y: oy,
+            width: 340,
+            config: {
+              mode: 'table',
+              rawData: 'Mês,Vendas,Meta\nJan,45,40\nFev,62,55\nMar,78,65\nAbr,95,80',
+              sliders: [],
+            },
+          },
+          {
+            id: n2,
+            type: 'chart',
+            title: '◩ Gráfico em Tempo Real',
+            x: ox + 430,
+            y: oy,
+            width: 390,
+            config: { chartType: 'bar' },
+          },
+        ],
+        edges: [{ id: `re_${uid}_1`, from: n1, to: n2 }],
+      };
+    },
+  },
+  {
+    id: 'recipe_text_nlp_ai',
+    icon: '❖',
+    color: '#14b8a6',
+    name: 'Texto → NLP + Flashcards IA',
+    description: 'Escreva um texto e gere tokens, sentimento e flashcards na hora',
+    build: (ox, oy, uid) => {
+      const n1 = `r_${uid}_t`;
+      const n2 = `r_${uid}_nlp`;
+      const n3 = `r_${uid}_ai`;
+      return {
+        nodes: [
+          {
+            id: n1,
+            type: 'note',
+            title: '✦ Texto de Estudo',
+            x: ox,
+            y: oy,
+            width: 330,
+            config: {
+              editing: false,
+              markdown: '### Conceito-Chave\nRedes neurais modernas aprendem representações hierárquicas ajustando pesos via gradiente descendente e retropropagação.',
+            },
+          },
+          {
+            id: n2,
+            type: 'nlp',
+            title: '❖ Tokens & Palavras-Chave',
+            x: ox + 410,
+            y: oy - 30,
+            width: 370,
+            config: { tab: 'overview', sampleText: '' },
+          },
+          {
+            id: n3,
+            type: 'ai',
+            title: '✧ Flashcards Automáticos',
+            x: ox + 860,
+            y: oy - 30,
+            width: 370,
+            config: {
+              provider: 'local',
+              localMode: 'flashcards',
+              endpoint: 'http://localhost:11434/api/generate',
+              model: 'llama3.2',
+              apiKey: '',
+              prompt: 'Gere perguntas de revisão objetivas sobre o texto conectado.',
+              lastOutput: '',
+              showSettings: false,
+            },
+          },
+        ],
+        edges: [
+          { id: `re_${uid}_1`, from: n1, to: n2 },
+          { id: `re_${uid}_2`, from: n2, to: n3 },
+        ],
+      };
+    },
+  },
+  {
+    id: 'recipe_neural_loss',
+    icon: '◎',
+    color: '#a855f7',
+    name: 'Rede Neural → Curva de Loss',
+    description: 'Treine um modelo MLP ao vivo e acompanhe a convergência',
+    build: (ox, oy, uid) => {
+      const n1 = `r_${uid}_nn`;
+      const n2 = `r_${uid}_ch`;
+      return {
+        nodes: [
+          {
+            id: n1,
+            type: 'neural',
+            title: '◎ Rede Neural (XOR)',
+            x: ox,
+            y: oy,
+            width: 390,
+            config: { dataset: 'xor', activation: 'tanh', learningRate: 0.05, neurons: 8, running: false },
+          },
+          {
+            id: n2,
+            type: 'chart',
+            title: '◩ Curva de Loss ao Vivo',
+            x: ox + 470,
+            y: oy + 20,
+            width: 390,
+            config: { chartType: 'line' },
+          },
+        ],
+        edges: [{ id: `re_${uid}_1`, from: n1, to: n2 }],
+      };
+    },
+  },
+  {
+    id: 'recipe_focus_report',
+    icon: '☑',
+    color: '#fb7185',
+    name: 'Pomodoro + Resumo Vivo',
+    description: 'Checklist com timer conectado a uma nota de progresso',
+    build: (ox, oy, uid) => {
+      const n1 = `r_${uid}_tk`;
+      const n2 = `r_${uid}_nt`;
+      return {
+        nodes: [
+          {
+            id: n1,
+            type: 'task',
+            title: '☑ Sprint de Foco',
+            x: ox,
+            y: oy,
+            width: 330,
+            config: {
+              tasks: [
+                { id: 'rt1', text: 'Definir objetivo principal', done: true },
+                { id: 'rt2', text: 'Executar primeiro bloco de 25 min', done: false },
+                { id: 'rt3', text: 'Revisar aprendizados', done: false },
+              ],
+              pomodoroSeconds: 25 * 60,
+              pomodoroMode: 'focus',
+            },
+          },
+          {
+            id: n2,
+            type: 'note',
+            title: '✦ Status do Dia',
+            x: ox + 410,
+            y: oy + 20,
+            width: 330,
+            config: {
+              editing: false,
+              markdown: '### Acompanhamento ao Vivo\n**{{input}}**\n\n> Marque as tarefas ao lado para atualizar este resumo automaticamente.',
+            },
+          },
+        ],
+        edges: [{ id: `re_${uid}_1`, from: n1, to: n2 }],
+      };
+    },
+  },
+];
 
 export const TEMPLATES = {
   showcase: {

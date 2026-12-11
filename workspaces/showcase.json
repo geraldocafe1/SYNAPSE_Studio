@@ -24,9 +24,9 @@
       "config": {
         "dataset": "spiral",
         "activation": "tanh",
-        "learningRate": 0.045,
+        "learningRate": 0.06,
         "neurons": 8,
-        "running": true
+        "running": false
       }
     },
     {
@@ -62,7 +62,7 @@
           {
             "key": "velocidade",
             "label": "Velocidade",
-            "value": 76,
+            "value": 72,
             "min": 10,
             "max": 100,
             "step": 1
@@ -161,26 +161,11 @@
       }
     },
     {
-      "id": "n_mxi7rgtb_gk8",
-      "type": "neural",
-      "title": "◎ Cérebro Neural",
-      "x": 667,
-      "y": 522,
-      "width": 390,
-      "config": {
-        "dataset": "spiral",
-        "activation": "tanh",
-        "learningRate": 0.045,
-        "neurons": 8,
-        "running": false
-      }
-    },
-    {
       "id": "n_mxi7wjqf_o7e",
       "type": "nlp",
       "title": "❖ Analisador NLP",
-      "x": 592,
-      "y": 257,
+      "x": -467,
+      "y": 93,
       "width": 380,
       "config": {
         "sampleText": "A inteligência artificial espacial transforma como pensamos, conectamos ideias complexas e construímos conhecimento vivo de forma rápida e criativa.",
@@ -218,6 +203,16 @@
       "id": "e6",
       "from": "n_nlp",
       "to": "n_ai"
+    },
+    {
+      "id": "e_mxi89emv",
+      "from": "n_welcome",
+      "to": "n_neural"
+    },
+    {
+      "id": "e_mxi89h1j",
+      "from": "n_nlp",
+      "to": "n_mxi7wjqf_o7e"
     }
   ],
   "scenes": [
@@ -250,5 +245,5 @@
       "zoom": 0.95
     }
   ],
-  "updatedAt": "2026-12-10T23:58:14.800Z"
+  "updatedAt": "2026-12-11T00:08:17.842Z"
 }

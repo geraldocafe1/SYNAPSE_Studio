@@ -11,6 +11,7 @@ export const NODE_TYPES = {
     defaultWidth: 340,
     hasInput: true,
     hasOutput: true,
+    suggestedNext: ['nlp', 'ai', 'sonic'],
     createConfig: () => ({
       editing: false,
       markdown: '### Nova Nota Viva\nEscreva suas ideias ou conecte um nó de entrada e use `{{input}}` para atualizar este texto ao vivo.\n\n- [ ] Conectar a outro nó\n- [ ] Explorar descoberta sináptica',
@@ -27,6 +28,7 @@ export const NODE_TYPES = {
     defaultWidth: 350,
     hasInput: false,
     hasOutput: true,
+    suggestedNext: ['chart', 'code', 'sonic', 'note'],
     createConfig: () => ({
       mode: 'table', // 'table' | 'sliders'
       rawData: 'Mês,Receita,Meta\nJan,42,40\nFev,58,50\nMar,73,62\nAbr,68,70\nMai,94,80\nJun,118,95',
@@ -48,6 +50,7 @@ export const NODE_TYPES = {
     defaultWidth: 390,
     hasInput: true,
     hasOutput: true,
+    suggestedNext: ['note', 'sonic'],
     createConfig: () => ({
       chartType: 'bar', // 'bar' | 'line' | 'scatter' | 'radar'
     }),
@@ -63,6 +66,7 @@ export const NODE_TYPES = {
     defaultWidth: 370,
     hasInput: true,
     hasOutput: true,
+    suggestedNext: ['chart', 'note', 'sonic', 'ai'],
     createConfig: () => ({
       code: '// Recebe: input, rows, numbers, text, h (sum, avg, max, min, range)\nif (rows.length > 0) {\n  return rows.map((r, i) => ({\n    ...r,\n    projetado: h.round((numbers[i] || 10) * 1.25, 1)\n  }));\n}\nreturn h.range(8, 1).map(x => ({ x: `T${x}`, onda: h.round(Math.sin(x * 0.8) * 40 + 50, 1) }));',
     }),
@@ -78,6 +82,7 @@ export const NODE_TYPES = {
     defaultWidth: 390,
     hasInput: false,
     hasOutput: true,
+    suggestedNext: ['chart', 'note', 'sonic'],
     createConfig: () => ({
       dataset: 'spiral',
       activation: 'tanh',
@@ -97,6 +102,7 @@ export const NODE_TYPES = {
     defaultWidth: 380,
     hasInput: true,
     hasOutput: true,
+    suggestedNext: ['ai', 'chart', 'note', 'sonic'],
     createConfig: () => ({
       sampleText: 'A inteligência artificial espacial transforma como pensamos, conectamos ideias complexas e construímos conhecimento vivo de forma rápida e criativa.',
       tab: 'overview', // 'overview' | 'tokens'
@@ -113,6 +119,7 @@ export const NODE_TYPES = {
     defaultWidth: 380,
     hasInput: true,
     hasOutput: true,
+    suggestedNext: ['note', 'nlp', 'sonic'],
     createConfig: () => ({
       provider: 'local', // 'local' | 'ollama' | 'openai'
       localMode: 'synthesize', // 'synthesize' | 'flashcards' | 'action-plan' | 'critique'
@@ -135,6 +142,7 @@ export const NODE_TYPES = {
     defaultWidth: 350,
     hasInput: true,
     hasOutput: false,
+    suggestedNext: [],
     createConfig: () => ({
       mode: 'synth', // 'synth' | 'voice'
       tempo: 185,
@@ -153,6 +161,7 @@ export const NODE_TYPES = {
     defaultWidth: 330,
     hasInput: false,
     hasOutput: true,
+    suggestedNext: ['chart', 'note'],
     createConfig: () => ({
       tasks: [
         { id: 't1', text: 'Explorar o fluxo de dados ao vivo', done: true },

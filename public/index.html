@@ -23,8 +23,10 @@
     </div>
 
     <div class="hud-center">
+      <button id="btn-undo" class="hud-btn icon-only" title="Desfazer (Ctrl+Z)" disabled>↶</button>
+      <button id="btn-redo" class="hud-btn icon-only" title="Refazer (Ctrl+Y)" disabled>↷</button>
       <button id="btn-palette" class="hud-btn cmd-trigger" title="Paleta de Comandos (Ctrl+K)">
-        <span>⌘ Comandos & Busca</span>
+        <span>⌘ Comandos</span>
         <kbd>Ctrl+K</kbd>
       </button>
       <button id="btn-synapses" class="hud-btn glow-gold" title="Descobrir conexões semânticas ocultas (TF-IDF)">
@@ -42,13 +44,37 @@
       <button id="btn-workspaces" class="hud-btn" title="Workspaces & Templates">
         <span>◈ Universos</span>
       </button>
+      <button id="btn-help" class="hud-btn icon-only" title="Guia Rápido & Dicas (?)">?</button>
       <button id="btn-sfx" class="hud-btn icon-only active" title="Alternar micro-sons táteis">🔊</button>
       <button id="btn-theme" class="hud-btn icon-only" title="Alternar tema escuro / claro">◐</button>
     </div>
   </header>
 
+  <!-- Interactive Guided Quickstart Bar -->
+  <div id="quickstart-bar" class="quickstart-bar">
+    <span class="qs-title">✦ Comece em 3 cliques:</span>
+    <button class="qs-step" data-qs="neural" title="Focar na Rede Neural e treinar ao vivo">
+      <span class="qs-check">1</span> Treinar Rede Neural
+    </button>
+    <button class="qs-step" data-qs="slider" title="Focar nos Controles Vivos que animam o gráfico">
+      <span class="qs-check">2</span> Mover Controle Vivo
+    </button>
+    <button class="qs-step" data-qs="connect" title="Usar o botão + na borda de qualquer bloco para conectar">
+      <span class="qs-check">3</span> Conectar com botão +
+    </button>
+    <button id="btn-live-demo" class="qs-demo-btn" title="Assistir demonstração automática guiada de 10 segundos">
+      ⚡ Demo ao Vivo
+    </button>
+    <button id="btn-qs-close" class="qs-close" title="Ocultar barra de dicas">✕</button>
+  </div>
+
   <!-- Left Floating Node Dock -->
   <aside class="node-dock" aria-label="Criar blocos vivos">
+    <button id="btn-recipes" class="dock-recipe-btn" title="Inserir mini-fluxos prontos em 1 clique">
+      <span class="dock-icon">⚡</span>
+      <span class="dock-name">Receitas</span>
+    </button>
+    <div class="dock-sep"></div>
     <div class="dock-label">BLOCOS</div>
     <div id="dock-buttons" class="dock-buttons"></div>
   </aside>
@@ -133,6 +159,48 @@
           </div>
         </div>
         <div id="saved-ws-list" class="saved-ws-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Connect / Quick-Add / Recipes Floating Popover -->
+  <div id="quick-popover" class="quick-popover" role="menu" aria-hidden="true"></div>
+
+  <!-- Visual Quick Help Modal (?) -->
+  <div id="help-modal" class="modal-overlay">
+    <div class="ws-modal-box help-modal-box">
+      <div class="ws-modal-header">
+        <div>
+          <h2>? Como usar o SYNAPSE em 10 segundos</h2>
+          <p>Tudo no quadro é vivo e reage em tempo real quando você conecta os blocos</p>
+        </div>
+        <button id="help-modal-close" class="icon-btn">✕</button>
+      </div>
+      <div class="help-grid">
+        <div class="help-card">
+          <span class="help-badge" style="color:#38bdf8">＋</span>
+          <strong>Conectar em 1 clique</strong>
+          <p>Clique no botão <b>+</b> na borda direita de qualquer bloco para escolher o próximo bloco já conectado, ou arraste o fio da bolinha direita até a bolinha esquerda de outro bloco.</p>
+        </div>
+        <div class="help-card">
+          <span class="help-badge" style="color:#fb7185">✕</span>
+          <strong>Desconectar fácil</strong>
+          <p>Passe o mouse sobre qualquer cabo brilhante e clique no botão <b>✕</b> que aparece no meio dele.</p>
+        </div>
+        <div class="help-card">
+          <span class="help-badge" style="color:#a855f7">⚡</span>
+          <strong>Duplo clique & Receitas</strong>
+          <p>Dê <b>duplo clique</b> (ou clique direito) em qualquer espaço vazio para criar um bloco ali mesmo, ou use <b>⚡ Receitas</b> na barra esquerda para inserir fluxos prontos.</p>
+        </div>
+        <div class="help-card">
+          <span class="help-badge" style="color:#f59e0b">▶</span>
+          <strong>Apresentar ao vivo (F5)</strong>
+          <p>Salve pontos de câmera na barra inferior e aperte <b>F5</b>. Você voa entre as cenas e ainda pode mexer nos gráficos e na Rede Neural durante a apresentação.</p>
+        </div>
+      </div>
+      <div class="help-footer">
+        <button id="btn-help-reopen-qs" class="mini-btn">✦ Mostrar barra "Comece em 3 cliques"</button>
+        <button id="btn-help-demo" class="mini-btn accent">⚡ Rodar Demo Automática</button>
       </div>
     </div>
   </div>

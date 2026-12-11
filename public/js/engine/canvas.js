@@ -25,6 +25,7 @@ export class SpatialCanvas {
     this.synapses = []; // Semantic discovery bridges
     this.showSynapses = false;
     this.edgePaths = []; // cached screen-space bezier points for hit testing
+    this.edgeDeleteButtons = []; // { id, x, y } for clickable ✕ on hovered/selected cable
 
     this.getState = () => ({ nodes: [], edges: [], nodeColors: {} });
     this._resize();
@@ -178,6 +179,15 @@ export class SpatialCanvas {
     return bestId;
   }
 
+  hitTestEdgeDelete(sx, sy) {
+    for (const btn of this.edgeDeleteButtons) {
+      if (Math.hypot(sx - btn.x, sy - btn.y) <= 15) {
+        return btn.id;
+      }
+    }
+    return null;
+  }
+
   hitTestSynapse(sx, sy) {
     if (!this.showSynapses) return null;
     for (const s of this.synapses) {
@@ -280,6 +290,7 @@ export class SpatialCanvas {
 
     // 3. Connected Dataflow Cables
     this.edgePaths = [];
+    this.edgeDeleteButtons = [];
     const edgeCoords = new Map();
 
     for (const edge of edges) {
@@ -331,6 +342,26 @@ export class SpatialCanvas {
       ctx.globalAlpha = 0.65;
       ctx.fill();
       ctx.globalAlpha = 1;
+
+      // Floating ✕ disconnect button on hovered or selected cable midpoint
+      if (isHovered || isSelected) {
+        const mid = cubicPoint(p0, p1, p2, p3, 0.5);
+        this.edgeDeleteButtons.push({ id: edge.id, x: mid.x, y: mid.y });
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(mid.x, mid.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = isLight ? 'rgba(255,255,255,0.96)' : 'rgba(18, 22, 34, 0.96)';
+        ctx.fill();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.font = '700 12px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✕', mid.x, mid.y + 0.5);
+        ctx.restore();
+      }
     }
 
     // 4. Active Data Pulses shooting along wires

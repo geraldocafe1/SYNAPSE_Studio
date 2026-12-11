@@ -46,8 +46,8 @@ Pré-requisito: **Node.js 20+**
 
 ```bash
 # Clonar o repositório
-git clone https://github.com/jeffersonsavidotti/synapse-studio.git
-cd synapse-studio
+git clone https://github.com/geraldocafe1/SYNAPSE_Studio.git
+cd SYNAPSE_Studio
 
 # Iniciar o servidor local (sem precisar de npm install!)
 npm start
